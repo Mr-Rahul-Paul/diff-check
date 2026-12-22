@@ -1,6 +1,7 @@
 # Diffdeck
 
 For those who care to read code anymore in this AI era.
+
 See what changed in your git repos before you commit. It's a small desktop app for Linux that runs locally and never changes your code.
 
 ![Diffdeck showing uncommitted changes](image.png)
