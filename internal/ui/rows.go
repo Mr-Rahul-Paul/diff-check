@@ -22,6 +22,7 @@ const (
 	rowContext         // an unchanged line revealed by the user
 	rowNotice          // one-line message in place of a diff
 	rowSpace           // breathing room after a file
+	rowImage           // the old and new versions of an image
 )
 
 type row struct {
@@ -122,6 +123,11 @@ func buildRows(in rowInput) *rowSet {
 		add(row{kind: rowHeader, file: fi}, headerH)
 		if in.collapsed(fr) {
 			add(row{kind: rowSpace, file: fi}, 4)
+			continue
+		}
+		if isPicture(f) {
+			add(row{kind: rowImage, file: fi}, pictureH)
+			add(row{kind: rowSpace, file: fi}, spaceH)
 			continue
 		}
 		if len(f.Hunks) == 0 || (f.LargeDeferred && !f.PatchLoaded) {

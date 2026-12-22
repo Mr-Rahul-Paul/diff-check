@@ -301,6 +301,8 @@ func (v *diffView) paintRows(g *gfx, w, h float32) {
 			v.paintNotice(g, r, y, w)
 		case rowHeader:
 			v.paintHeader(g, r.file, y, w)
+		case rowImage:
+			v.paintPicture(g, r, y, w)
 		}
 	}
 

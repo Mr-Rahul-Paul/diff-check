@@ -19,6 +19,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
 	"fyne.io/fyne/v2/canvas"
+	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/driver/desktop"
 )
 
@@ -59,6 +60,7 @@ type App struct {
 	content       map[string]*fileContent
 	fetching      map[string]bool
 	endings       map[*diff.FileEntry]bool
+	pictures      map[string]*picture // decoded images, by path
 	banners       []banner
 	hintClosed    map[string]bool
 	notice        string
@@ -85,6 +87,7 @@ type App struct {
 	filterBox            *navEntry
 	grip                 *grip
 	view                 *diffView
+	viewClip             *container.Clip
 	popupLayer           *fyne.Container
 	tipLayer, toastLayer *fyne.Container
 	popup                *popup
@@ -102,7 +105,7 @@ func newApp(fy fyne.App, version string) *App {
 		fy: fy, version: version, onUI: fyne.Do, onUIWait: fyne.DoAndWait,
 		sel: -1, scope: diff.ScopeAll, rows: &rowSet{ys: []float64{0}},
 		collapsed: map[string]bool{}, bigLoaded: map[string]bool{}, revealed: map[string]map[int]int{},
-		content: map[string]*fileContent{}, fetching: map[string]bool{}, endings: map[*diff.FileEntry]bool{}, hintClosed: map[string]bool{},
+		content: map[string]*fileContent{}, fetching: map[string]bool{}, endings: map[*diff.FileEntry]bool{}, pictures: map[string]*picture{}, hintClosed: map[string]bool{},
 		dirty: map[string]bool{}, missing: map[string]bool{},
 		wake: make(chan struct{}, 1), prClient: pr.NewClient(), focused: true,
 	}
@@ -213,6 +216,7 @@ func (a *App) build() {
 	a.top = newPane(a, a.paintTop)
 	a.toolbar = newPane(a, a.paintToolbar)
 	a.view = newDiffView(a)
+	a.viewClip = container.NewClip(a.view) // images would otherwise spill over the toolbar
 	a.view.x = x
 	a.sideHd = newPane(a, a.paintSideHead)
 	a.sideList = newScrollPane(a, a.paintSide)
@@ -250,7 +254,7 @@ func (a *App) build() {
 	a.popupLayer = &fyne.Container{Layout: fillLayout{}}
 	a.tipLayer, a.toastLayer = &fyne.Container{}, &fyne.Container{}
 	a.root = &fyne.Container{Layout: (*rootLayout)(a), Objects: []fyne.CanvasObject{
-		a.bg, a.frame, a.top, a.view, a.toolbar, a.drawerScrim, a.sideHd, a.sideList, a.filterBox, a.grip,
+		a.bg, a.frame, a.top, a.viewClip, a.toolbar, a.drawerScrim, a.sideHd, a.sideList, a.filterBox, a.grip,
 		a.popupLayer, a.toastLayer, a.tipLayer,
 	}}
 	a.win.SetContent(a.root)
@@ -317,7 +321,7 @@ func (a *App) arrange(s fyne.Size) {
 	tb := a.toolbarHeight()
 	put(a.frame, left, topH, cw, h-topH-pad)
 	put(a.toolbar, left, topH, cw, tb)
-	put(a.view, left+1, topH+tb, cw-2, h-topH-pad-tb-7)
+	put(a.viewClip, left+1, topH+tb, cw-2, h-topH-pad-tb-7)
 	put(a.popupLayer, 0, 0, w, h)
 	put(a.tipLayer, 0, 0, w, h)
 	put(a.toastLayer, 0, 0, w, h)
@@ -652,6 +656,7 @@ func (a *App) resetView() {
 	clear(a.bigLoaded)
 	clear(a.revealed)
 	clear(a.content)
+	clear(a.pictures)
 }
 
 func (a *App) setBase(ref string) {

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"image"
 	"image/color"
 	"math"
 	"strings"
@@ -47,7 +48,9 @@ type gfx struct {
 	texts   []*canvas.Text
 	images  map[iconKey][]*canvas.Image
 	usedImg map[iconKey]int
+	pics    []*canvas.Image
 	nr, nt  int
+	np      int
 	regions []region
 	hovers  []box
 	mx, my  float32
@@ -56,7 +59,7 @@ type gfx struct {
 
 func (g *gfx) begin() {
 	g.objs = g.objs[:0]
-	g.nr, g.nt = 0, 0
+	g.nr, g.nt, g.np = 0, 0, 0
 	g.regions = g.regions[:0]
 	g.hovers = g.hovers[:0]
 	if g.images == nil {
@@ -132,6 +135,22 @@ func (g *gfx) icon(x, y, size float32, name string, col color.NRGBA) {
 	g.usedImg[k] = n + 1
 	im.Move(fyne.NewPos(x, y))
 	im.Resize(fyne.NewSize(size, size))
+	g.objs = append(g.objs, im)
+}
+
+// picture draws a decoded image stretched to the given size.
+func (g *gfx) picture(x, y, w, h float32, img image.Image) {
+	if g.np == len(g.pics) {
+		g.pics = append(g.pics, &canvas.Image{FillMode: canvas.ImageFillStretch})
+	}
+	im := g.pics[g.np]
+	g.np++
+	im.Move(fyne.NewPos(x, y))
+	im.Resize(fyne.NewSize(w, h))
+	if im.Image != img {
+		im.Image = img
+		im.Refresh()
+	}
 	g.objs = append(g.objs, im)
 }
 
