@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Diffdeck
+Comment=Local read-only diff viewer for reviewing AI agent changes
+Exec=diffdeck %f
+Icon=diffdeck
+Terminal=false
+Categories=Development;RevisionControl;
+StartupWMClass=diffdeck
+Keywords=git;diff;review;claude;code;
