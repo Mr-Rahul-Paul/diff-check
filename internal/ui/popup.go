@@ -25,9 +25,7 @@ type popup struct {
 // openPopup shows a card. place decides where it goes for a given window size, so popups stay
 // in the right spot when the window is resized. body draws inside the card.
 func (a *App) openPopup(id string, dim bool, place func(w, h float32) box, body func(g *gfx, c box)) *popup {
-	a.closePopup()
-	pp := &popup{id: id}
-	pp.pane = newScrollPane(a, func(g *gfx, w, h float32) {
+	return a.openLayer(id, func(pp *popup, g *gfx, w, h float32) {
 		p := &a.pal
 		if dim {
 			g.rect(0, 0, w, h, p.Scrim)
@@ -46,6 +44,13 @@ func (a *App) openPopup(id string, dim bool, place func(w, h float32) box, body 
 			pp.entry.Resize(fyne.NewSize(pp.entryAt.w, pp.entryAt.h))
 		}
 	})
+}
+
+// openLayer covers the window with whatever draw paints, and replaces any open popup.
+func (a *App) openLayer(id string, draw func(pp *popup, g *gfx, w, h float32)) *popup {
+	a.closePopup()
+	pp := &popup{id: id}
+	pp.pane = newScrollPane(a, func(g *gfx, w, h float32) { draw(pp, g, w, h) })
 	pp.obj = &fyne.Container{Layout: fillLayout{}, Objects: []fyne.CanvasObject{pp.pane}}
 	a.popup = pp
 	a.popupLayer.Objects = []fyne.CanvasObject{pp.obj}

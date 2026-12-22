@@ -17,14 +17,17 @@ import (
 
 	"diffdeck/internal/diff"
 	"diffdeck/internal/review"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 )
 
 const (
 	pictureH    float32 = 360      // row height of an image diff
 	maxPicBytes         = 32 << 20 // per side
 	maxPixels           = 50e6     // larger images are not decoded
-	maxSide             = 1600     // decoded images are shrunk to this
-	maxPictures         = 24       // decoded files kept in memory
+	maxSide             = 2560     // decoded images are shrunk to this
+	maxPictures         = 8        // decoded files kept in memory
 )
 
 // isPicture reports whether a binary file is shown as an image.
@@ -143,6 +146,33 @@ func (a *App) wantPicture(fr *review.FileReview) {
 	}()
 }
 
+// openPreview shows one image as large as the window allows, over a blurred view of the app.
+// A click or Escape closes it.
+func (a *App) openPreview(title string, img image.Image) {
+	blur := canvas.NewBlur(8)
+	a.openLayer("preview", func(_ *popup, g *gfx, w, h float32) {
+		blur.Resize(fyne.NewSize(w, h))
+		g.objs = append(g.objs, blur)
+		g.rect(0, 0, w, h, color.NRGBA{A: 0x80})
+		const headH, pad = float32(48), float32(24)
+		// The overlay is dark on both themes, so the text is always light.
+		white := color.NRGBA{0xF2, 0xF2, 0xF2, 0xFF}
+		g.text(pad, 0, headH, fitEnd(cleanPath(title), w-pad*3-16, 13, styleUI), white, 13, styleUI)
+		g.icon(w-pad-16, (headH-16)/2, 16, "x", white)
+		b := img.Bounds()
+		boxW, boxH := w-pad*2, h-headH-pad
+		if boxW > 0 && boxH > 0 {
+			k := min(boxW/float32(b.Dx()), boxH/float32(b.Dy()), 1)
+			iw, ih := float32(b.Dx())*k, float32(b.Dy())*k
+			x, y := (w-iw)/2, headH+(boxH-ih)/2
+			g.rect(x, y, iw, ih, color.NRGBA{0xE6, 0xE6, 0xE6, 0xFF})
+			g.picture(x, y, iw, ih, img)
+		}
+		g.hit(0, 0, w, h, "", a.closePopup)
+	})
+	a.popup.key = a.escCloses
+}
+
 func (v *diffView) paintPicture(g *gfx, r row, y, w float32) {
 	a, p := v.a, &v.a.pal
 	fr := a.files()[r.file]
@@ -189,5 +219,7 @@ func (v *diffView) paintPicture(g *gfx, r row, y, w float32) {
 		// A light mat, so that dark drawings on a transparent background stay visible.
 		g.rect(x, boxY, iw, ih, color.NRGBA{0xE6, 0xE6, 0xE6, 0xFF})
 		g.picture(x, boxY, iw, ih, pn.s.img)
+		title, s := fr.File.Path+"  ·  "+pn.label+"  ·  "+pn.s.note, pn.s
+		g.hit(x, boxY, iw, ih, "", func() { a.openPreview(title, s.img) })
 	}
 }

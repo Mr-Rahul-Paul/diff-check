@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"fyne.io/fyne/v2"
 )
 
 func writeImage(t *testing.T, dir, name string, w, h int, c color.Color) {
@@ -71,6 +73,22 @@ func TestImageDiffs(t *testing.T) {
 	}
 	if s := check("broken.png", false, true).after; s.img != nil {
 		t.Fatal("a broken file must not show a picture")
+	}
+	h.jumpToFile(h.fileIndex("changed.png"), false)
+	h.view.redraw()
+	for _, o := range h.view.g.regions {
+		if o.tap != nil && o.w > 100 && o.h > 100 && o.h < pictureH {
+			o.tap()
+			break
+		}
+	}
+	if h.popup == nil || h.popup.id != "preview" || h.popup.pane.g.np != 1 {
+		t.Fatal("clicking an image must open the preview")
+	}
+	h.shot("35-image-preview")
+	h.typedKey(&fyne.KeyEvent{Name: fyne.KeyEscape})
+	if h.popup != nil {
+		t.Fatal("Escape must close the preview")
 	}
 	h.jumpToFile(h.fileIndex("changed.png"), false)
 	h.view.sc.jump(h.view.sc.off + 200) // half scrolled out, under the header
